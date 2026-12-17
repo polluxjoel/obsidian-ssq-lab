@@ -2,7 +2,7 @@ import {onlineRevision} from './network.mjs';
 const $=id=>document.getElementById(id);
 const keys=['bayes','jepa','mix'];
 const titles={fair:'均匀',bayes:'贝叶斯',jepa:'JEPA',mix:'融合'};
-const colors={fair:'#9eafae',bayes:'#ebb091',jepa:'#8fbaf2',mix:'#adecc5'};
+const colors={fair:'#60717b',bayes:'#8a593f',jepa:'#4c5484',mix:'#236679'};
 const fmt=(x,n=2)=>x.toFixed(n);
 const signed=x=>(x>=0?'+':'−')+fmt(Math.abs(x),2);
 const appendText=(el,text,tag='span')=>{const n=document.createElement(tag);n.textContent=text;el.append(n);return n};
@@ -180,3 +180,4 @@ function ledger(update){
  window.addEventListener('focus',()=>refresh('status'));refresh('status');
 }
 export function paint(a){scores(a);graph(a);ledger(journal(a.series))}
+

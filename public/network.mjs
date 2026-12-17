@@ -5,7 +5,7 @@ export function startNetwork() {
   const control = document.getElementById('networkMode');
   const line = document.getElementById('networkStatus');
   let sequence = 0, timer, channel;
-  try { channel = new BroadcastChannel('obsidian-mode-4.1'); } catch {}
+  try { channel = new BroadcastChannel('obsidian-mode-4.3'); } catch {}
 
   function paint(next) {
     const changed = state?.revision !== next?.revision;

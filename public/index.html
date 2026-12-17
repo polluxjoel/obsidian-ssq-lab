@@ -1,22 +1,23 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101417"><title>熔镜 · 轨迹回放实验室</title><link rel="stylesheet" href="/style.css"><link rel="icon" type="image/svg+xml" href="/mark.svg"><link rel="stylesheet" href="/audit.css"><link rel="stylesheet" href="/replay.css"><link rel="stylesheet" href="/network.css"></head>
+<html lang="zh-CN" data-appearance="marble"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0e1217"><title>熔镜 OBSIDIAN · 双舱摇奖台</title><link rel="stylesheet" href="/style.css"><link rel="icon" type="image/svg+xml" href="/mark.svg"><link rel="stylesheet" href="/audit.css"><link rel="stylesheet" href="/replay.css"><link rel="stylesheet" href="/network.css"><link rel="stylesheet" href="/instrument.css?v=4.4.0"><link rel="stylesheet" href="/gallery.css?v=4.4.0-r1"><link rel="stylesheet" href="/appearance.css?v=4.4.0"></head>
 <body><div class="wrap">
-<header class="mast"><a href="/" class="brand"><i class="mark" aria-hidden="true"></i><span>熔镜 <small>OBSIDIAN</small></span></a><div class="mastactions"><button type="button" id="networkMode" class="network-mode" role="switch" aria-checked="false" aria-label="联网参考" aria-describedby="networkStatus modeNote" disabled>
+<header class="mast"><a href="/" class="brand" aria-label="熔镜 OBSIDIAN 首页"><i class="mark" aria-hidden="true"></i><span class="brandword">熔镜 <small>OBSIDIAN</small></span><span class="release">4.4.0</span></a><div class="mastactions"><a href="#audit-title" class="jump-audit">查看历史审计</a><button type="button" id="networkMode" class="network-mode" role="switch" aria-checked="false" aria-label="联网参考" aria-describedby="networkStatus modeNote" disabled>
  <span aria-hidden="true"><svg viewBox="0 0 20 20"><rect x="2.8" y="3.4" width="14.4" height="10.2" rx="1.7"/><path d="M10 13.8v3m-3.3 0h6.6"/></svg>本地</span>
  <span aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M2 7a12.3 12.3 0 0 1 16 0M5 10a7.8 7.8 0 0 1 10 0M8 13a3.2 3.2 0 0 1 4 0M10 16h.01"/></svg>联网</span>
 </button><button type="button" id="audio" class="icon" aria-pressed="false" aria-label="开启声音"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 9l5 6m0-6-5 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button></div></header>
 <main>
-<div class="title"><div><div class="label"><span class="line"></span> 概率实验室 <b>/</b> 双舱回放</div><h1>让随机，<em>看得见。</em></h1></div><p>33 颗红球、16 颗蓝球。切到出球口看球落槽，再用慢放看清每次碰撞。<br>模拟引入北京参考海拔，联网可读取当地室外湿度与气压。<span id="networkStatus" role="status" aria-live="polite">正在确认本机模式…</span></p></div>
+<div class="title"><div><div class="eyebrow">OBSIDIAN / DUAL CHAMBER</div><h1>双舱摇奖台</h1></div><div class="title-note"><p>观察红蓝双舱逐颗出球，回放本轮原始轨迹。</p><span id="networkStatus" role="status" aria-live="polite">正在确认本机模式…</span></div></div>
 <div class="console">
 <section class="instrument" aria-label="三维摇奖台">
-<div class="stage" id="stage">
+<div class="appearanceBar" aria-label="材质模板"><span class="appearanceLabel" id="appearance-label">材质模板</span><div class="appearanceGroup" role="group" aria-labelledby="appearance-label"><button type="button" class="appearanceOption" data-appearance-option="marble" aria-pressed="true"><i aria-hidden="true"></i>白大理石亮金</button><button type="button" class="appearanceOption" data-appearance-option="olive" aria-pressed="false"><i aria-hidden="true"></i>橄榄石绿 × 浅砂岩</button><button type="button" class="appearanceOption" data-appearance-option="titanium" aria-pressed="false"><i aria-hidden="true"></i>深舱钛芯</button></div><span class="appearance-current" id="appearance-current" aria-hidden="true">白大理石亮金</span><span class="ob-sr" id="appearance-feedback" role="status" aria-live="polite"></span></div>
+<div class="stage" id="stage" data-ringing="false">
 <div class="field"></div><canvas id="view" aria-label="双舱摇奖机动画"></canvas>
 <div class="optics" role="group" aria-label="摇奖机视角">
 <button id="camWide" type="button" aria-pressed="true"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3" width="13" height="10" rx="2"/><path d="M8 3v10"/></svg>全景</button>
 <button id="camGate" type="button" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="4"/><path d="M8 1v4m0 6v4M1 8h4m6 0h4"/></svg>出球口</button></div>
 <div id="gateName">红球舱</div>
-<div id="replayFlag" hidden>原轨回放</div>
-<div class="stags"><span><small class="dot red"></small> 01 <b>红球舱</b></span><span>02 <b>蓝球舱</b> <small class="dot blue"></small></span></div>
+<div id="replayFlag" hidden>原轨回放</div><div id="passLamp" aria-hidden="true">过环</div>
+<div class="stags"><span class="chip-a"><small class="dot red"></small> A <b>红球舱</b></span><span class="chip-b"><small class="dot blue"></small> B <b>蓝球舱</b></span></div>
 <div class="stagbottom"><span id="gfx">三维视窗</span><span id="timer">00.0 s</span></div>
 </div>
 <div class="transport" id="transport" hidden>
@@ -33,17 +34,17 @@
 </div>
 <div class="controls">
 <div class="status"><div class="label" id="phase" aria-live="polite">设备待机</div><p id="status">等待启动。红球出齐后开启蓝球舱。</p></div>
-<button id="start" type="button"><span class="play" aria-hidden="true">▶</span><span id="startlabel">开始摇奖</span><span class="key" aria-hidden="true">↵</span></button>
+<button id="start" type="button" disabled><span class="play" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none"><path d="m7 4 7 5-7 5V4Z" fill="currentColor"/><path d="M3.5 4.5v9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></span><span id="startlabel">开始摇奖</span><span class="key" aria-hidden="true">↵</span></button>
 </div>
-<div class="rail" aria-label="本轮出球" id="slots"></div>
+<div class="railHead"><span class="label"><span class="line"></span>本轮落槽</span><output id="slotCounter" aria-live="polite" aria-atomic="true">0 / 7</output></div><div class="rail" aria-label="本轮出球，按出球顺序" id="slots"></div>
 </section>
 <aside class="archive" aria-label="最近五次摇奖">
-<div class="label"><span class="line"></span> 摇奖记录</div>
+<div class="label"><span class="line"></span> DRAW LOG</div>
 <div class="archiveTitle"><h2>最近五轮</h2><p><strong id="count">00</strong><span> / 05</span></p></div>
-<p class="archiveCaption">红球升序 · 蓝球单列 · 回放保留出球顺序</p>
-<ol id="history"></ol>
+<p class="archiveCaption">红球升序，蓝球单列。回放保留原出球顺序。</p>
+<ol id="history"></ol><section id="compare-card" class="compare-card" aria-labelledby="compare-title" hidden><h3 id="compare-title">历史比对</h3><p id="compare-current" class="compare-current"></p><p id="compare-summary" class="compare-summary" role="status" aria-live="polite"></p><details id="compare-details" class="compare-details" hidden><summary id="compare-expand">查看历史重合</summary><ol id="compare-results" class="compare-results" tabindex="0" aria-label="相符历史期次，按基础奖级和日期排序"></ol></details><p id="compare-scope" class="compare-scope"></p><p class="compare-note">模拟号码与历史开奖事后比对，按基础奖级，不含福运奖、派奖等活动。不是购彩或中奖记录。</p></section><p class="archiveFoot"><svg viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M2.5 4.5h13v8h-13zM6 15.2h6M9 12.5v2.7" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>仅保存在当前浏览器</p>
 </aside></div>
-<p class="machineNote">闸前为三维碰撞模拟，捕获后沿导轨演示落槽。最近五轮只存本浏览器，不参与概率评分。<span id="modeNote">联网仅供查询，不对外发布。</span><span id="weatherCredit" hidden> 天气参考：Open-Meteo</span></p>
+<p class="machineNote">闸前为三维碰撞模拟，捕获后沿导轨演示落槽。最近五轮只存本浏览器，不参与概率评分。<span id="modeNote">联网仅供查询。北京室外湿度与气压不是设备现场测量。</span><span id="weatherCredit" hidden> 天气参考：Open-Meteo</span></p>
 <section class="experiment audit" aria-labelledby="audit-title">
 <div class="expHead">
  <div><div class="label"><span class="line"></span> 概率实验 <b>/</b> 01</div>
@@ -117,5 +118,6 @@
 <div class="plots"><div class="plot"><div class="plotHead"><span id="sample">读取历史样本</span><div><i class="legend actual"></i> 实际和值 <i class="legend jepa"></i> JEPA 估计 <i class="legend chan"></i> 缠论方向</div></div><svg id="trend" viewBox="0 0 720 232" role="img" aria-label="历史实际和值、JEPA 估计与缠论方向"></svg><p id="detail">缠论标记只表示方向，不是预测点位。</p></div><div class="score"><div class="label">同一批有信号的期次</div><h3>方向命中</h3><div id="bars"></div></div></div>
 </section>
 </main>
-<footer><span>OBSIDIAN / 4.1.0</span><span>非官方物理模拟，不预测真实开奖结果。</span></footer>
-</div><script type="module" src="/app.mjs?v=4.1.0"></script></body></html>
+<footer><span>OBSIDIAN / 4.4.0</span><span>非官方物理模拟，不预测真实开奖结果。</span></footer>
+</div><script type="module" src="/app.mjs?v=4.4.0"></script></body></html>
+

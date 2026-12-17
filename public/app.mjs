@@ -1,11 +1,35 @@
 import {startNetwork} from './network.mjs';
 import { saveRecording, loadRecording, listRecordings, readEvents } from './replay.mjs';
-import { renderer, fallback, TRAVEL, PASS_TIME } from './render.mjs';
+import { renderer, fallback, TRAVEL, PASS_TIME, APPEARANCES, validAppearance } from './render.mjs';
+import { createHistoryPane } from './history-ui.mjs';
 const $=id=>document.getElementById(id), norm=n=>String(n).padStart(2,'0');
 const svg=(tag,attr,text)=>{const el=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attr))el.setAttribute(k,v);if(text!=null)el.textContent=text;return el;};
 startNetwork();
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 let canvas=$('view'),draw;
+let materialReady=false;
+const appearanceKey='obsidian-appearance-v1';
+let appearance='marble';try{appearance=validAppearance(localStorage.getItem(appearanceKey))}catch{}
+document.documentElement.dataset.appearance=appearance;
+const appearanceButtons=[...document.querySelectorAll('[data-appearance-option]')];
+function showAppearance(announce=false){
+ for(const b of appearanceButtons)b.setAttribute('aria-pressed',String(b.dataset.appearanceOption===appearance));
+ const st=$('appearance-feedback');
+ if(announce)st.textContent='已切换为'+APPEARANCES[appearance];
+ $('appearance-current').textContent=APPEARANCES[appearance];
+}
+function chooseAppearance(next){
+ if(!Object.hasOwn(APPEARANCES,next)||appearance===next)return;
+ appearance=next;
+ document.documentElement.dataset.appearance=appearance;
+ try{localStorage.setItem(appearanceKey,next)}catch{}
+ draw?.setAppearance?.(next);
+ showAppearance(true);
+ refresh();
+}
+for(const b of appearanceButtons)b.onclick=()=>chooseAppearance(b.dataset.appearanceOption);
+showAppearance();
+
 const key='obsidian-draws-v1', startBtn=$('start'), clock=$('timer');
 const valid=(a,max,n)=>Array.isArray(a)&&a.length===n&&new Set(a).size===n&&a.every(v=>Number.isInteger(v)&&v>=1&&v<=max);
 let logs=[];try{logs=JSON.parse(localStorage.getItem(key)||'[]').filter(o=>o&&typeof o.time==='string'&&Number.isFinite(Date.parse(o.time))&&valid(o.red,33,6)&&valid([o.blue],16,1)).slice(0,5)}catch{}
@@ -24,12 +48,14 @@ const available=new Set(),sessionOnly=new Set(),broken=new Set();
 let replaying=false,paused=false,selected=null,source=null,storageOK=true,closeup=false;
 let speed=1,revealed=0,caught=0,lastK=0;
 const stage=$('stage'),transport=$('transport'),seek=document.createElement('input');
+const seatCount=$('slotCounter');
+const setData=(key,value)=>{if(stage.dataset[key]!==value)stage.dataset[key]=value};
 seek.type='range';seek.id='seekReplay';seek.min='0';seek.step='1';seek.setAttribute('aria-label','回放进度，按方向键逐帧查看');
 $('timeline').prepend(seek);
 function controls(){
  const busy=running||loading;
- startBtn.disabled=busy;
- $('startlabel').textContent=loading?(replaying?'读取轨迹':'准备中'):running?(replaying?'回放中':'摇奖中'):logs.length?'再摇一轮':'开始摇奖';
+ startBtn.disabled=busy||!materialReady;
+ $('startlabel').textContent=!materialReady?'正在准备':loading?(replaying?'读取轨迹':'准备中'):running?(replaying?'回放中':'摇奖中'):logs.length?'再摇一轮':'开始摇奖';
  transport.hidden=!replaying||loading;
  stage.dataset.mode=replaying?'replay':running?'live':'idle';
  stage.dataset.paused=String(paused);
@@ -39,15 +65,22 @@ function controls(){
  $('replayFlag').textContent=paused?'回放暂停':'原轨回放';
  $('history').querySelectorAll('.replay').forEach(btn=>{btn.disabled=busy});
 }
-function drawLogs(){
+const comparison=createHistoryPane($,picked=>{
+ $('history').querySelectorAll('.history-pick').forEach(x=>{const on=x.dataset.key===picked;x.setAttribute('aria-pressed',String(on));x.closest('.record').classList.toggle('comparing',on)});
+});
+function drawLogs(prefer=null){
+ comparison.update(logs,prefer);
  $('count').textContent=norm(logs.length);
  $('history').replaceChildren(...Array.from({length:5},(_,i)=>{
   const o=logs[i],li=document.createElement('li'), l=document.createElement('div'),n=document.createElement('span'),t=document.createElement('span'),row=document.createElement('div');
-  li.className='record'+(o?'':' empty');l.className='label';row.className='row';
+  li.className='record'+(o?(i===0?' latest':''):' empty');l.className='label';row.className='row';
   n.textContent=o?(i===0?'最新一轮':'记录 '+norm(i+1)):'记录 '+norm(i+1);
-  t.textContent=o?new Intl.DateTimeFormat('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date(o.time)):'待记录';
+  t.textContent=o?new Intl.DateTimeFormat('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date(o.time)):'未采集';
   l.append(n,t);
   if(o){
+   const cmp=document.createElement('button');cmp.type='button';cmp.className='history-pick';cmp.textContent='对照';cmp.dataset.key=comparison.keyFor(o);
+   cmp.setAttribute('aria-label',n.textContent+'的历史比对');cmp.setAttribute('aria-controls','compare-card');cmp.setAttribute('aria-pressed',String(comparison.isSelected(o)));cmp.onclick=()=>comparison.choose(o);
+   li.classList.toggle('comparing',comparison.isSelected(o));l.append(cmp);
    if(available.has(o.id)){
     const btn=document.createElement('button');btn.type='button';btn.className='replay';btn.disabled=running||loading;
     btn.textContent=selected===o?'回放中':sessionOnly.has(o.id)?'本页回放':'回放';
@@ -59,7 +92,8 @@ function drawLogs(){
     note.textContent=broken.has(o.id)?'轨迹异常':'仅号码';l.append(note);
    }
   }
-  const sortedRed=o?[...o.red].sort((a,b)=>a-b):[];
+  if(!o){const tick=document.createElement('span');tick.className='empty-tick';tick.setAttribute('aria-hidden','true');li.append(l,tick);return li;}
+  const sortedRed=[...o.red].sort((a,b)=>a-b);
   Array.from({length:7},(_,j)=>{
    const p=document.createElement('span');p.className='ball'+(o?' full':'')+(j===6?' blue':'');p.textContent=o?norm(j===6?o.blue:sortedRed[j]):'·';row.append(p);
   });
@@ -86,8 +120,12 @@ $('audio').addEventListener('click',()=>{
 });
 const setStatus=(phase,description)=>{if($('phase').textContent!==phase)$('phase').textContent=phase;if($('status').textContent!==description)$('status').textContent=description;};
 function mountRenderer(){
- try{draw=renderer(canvas);$('gfx').textContent='WEBGL · 双玻璃舱';}catch(e){console.warn('WebGL unavailable',e);const c=canvas.cloneNode();canvas.replaceWith(c);canvas=c;draw=fallback(canvas);$('gfx').textContent='兼容视图 · 3D 碰撞';}
- canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();const c=canvas.cloneNode();canvas.replaceWith(c);canvas=c;draw=fallback(canvas);$('gfx').textContent='兼容视图 · 3D 碰撞';refresh();},{once:true});
+ const compatible=()=>{const c=canvas.cloneNode();canvas.replaceWith(c);canvas=c;draw=fallback(canvas);materialReady=true;$('gfx').textContent='兼容视图 · 材质需 WebGL';controls();refresh();};
+ try{draw=renderer(canvas,appearance);$('gfx').textContent='WEBGL · 双玻璃舱';}catch(e){console.warn('WebGL unavailable',e);compatible();return;}
+ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();compatible()},{once:true});
+ setStatus('设备准备','正在准备三套本地材质。');const own=draw;
+ const finishWarm=()=>{if(draw!==own)return;materialReady=true;controls();setStatus('设备待机','等待启动。红球出齐后开启蓝球舱。');refresh();};
+ draw.prepare(idle).then(finishWarm,e=>{console.warn('Material prewarm',e);finishWarm()});
 }
 mountRenderer();
 function refresh(){needFrame=true;if(!scheduled){scheduled=true;requestAnimationFrame(frame)}}
@@ -130,6 +168,7 @@ $('camWide').onclick=()=>camera(false);
 $('camGate').onclick=()=>camera(true);
 function showSlots(n){
  if(revealed===n)return;
+ seatCount.textContent=n+' / 7';
  slots.forEach((slot,i)=>{
   const value=i<n?norm(i===6?clip.out[1][0]:clip.out[0][i]):'·';
   if(slot.textContent!==value)slot.textContent=value;
@@ -145,12 +184,16 @@ function paintPosition(soundOn){
  if(soundOn&&seats>revealed)effect(seats===7?'blue':'red');
  caught=captures;showSlots(seats);
  lastK=world[1].t>.015?1:0;
- stage.dataset.chamber=lastK?'blue':'red';
+ setData('chamber',lastK?'blue':'red');
+ const age=world[lastK].last?.age;
+ setData('ringing',String(Number.isFinite(age)&&age>=PASS_TIME&&age<PASS_TIME+.115));
  $('gateName').textContent=lastK?'蓝球舱':'红球舱';
  if(seats===7&&closeup)camera(false);
  if(replaying){
   const index=Math.round(elapsed*clip.fps);
   seek.value=String(index);
+  const mark=paused?clip.captures.findIndex(t=>Math.round((t+PASS_TIME)*clip.fps)===index):-1;
+  marks.querySelectorAll('.cue').forEach((el,i)=>{const next=String(i===mark);if(el.getAttribute('aria-current')!==next)el.setAttribute('aria-current',next)});
   $('timeReplay').textContent=(index+1)+' / '+clip.n+' 帧';
   $('timeline').style.setProperty('--progress',100*index/(clip.n-1)+'%');
   setStatus(paused?'回放暂停':'原轨回放','第 '+(logs.indexOf(selected)+1)+' 条 · 已落槽 '+seats+' / 7 · 不新增记录');
@@ -160,7 +203,8 @@ function paintPosition(soundOn){
  clock.textContent=elapsed.toFixed(2).padStart(5,'0')+' s';
 }
 async function finish(){
- running=false;camera(false);
+ let comparisonRecord=null;
+ running=false;setData('ringing','false');camera(false);
  if(replaying){
   replaying=paused=false;selected=null;
   setStatus('回放结束','原始出球顺序 · 未新增记录');
@@ -168,6 +212,7 @@ async function finish(){
   loading=true;
   const {record,durable}=await saveRecording(source,new Date().toISOString(),logs,storageOK);
   available.add(record.id);
+  comparisonRecord=record;
   logs=[record,...logs].slice(0,5);
   for(const cache of [available,broken,sessionOnly])for(const id of cache)if(!logs.some(o=>o.id===id))cache.delete(id);
   if(!durable)sessionOnly.add(record.id);
@@ -175,7 +220,7 @@ async function finish(){
   loading=false;
   setStatus('本轮结束',durable&&storageOK?'原轨迹已存入最近五轮。':'浏览器存储受限，轨迹仅在本页可用。');
  }
- drawLogs();controls();
+ drawLogs(comparisonRecord);controls();
 }
 function frame(t){
  scheduled=false;
@@ -218,6 +263,7 @@ function begin(d){
    const el=document.createElement('button');el.type='button';
    el.setAttribute('aria-label','定位到第 '+(i+1)+' 颗球通过出球口');el.title='查看第 '+(i+1)+' 颗球通过出球口';
    el.className='cue';el.style.left=100*time*clip.fps/(clip.n-1)+'%';
+   if(i===6)el.dataset.chamber='blue';
    el.onclick=()=>{camera(true);jump(Math.round(time*clip.fps));seek.focus({preventScroll:true})};
    return el;
   }));
@@ -237,7 +283,7 @@ async function replay(record){
  }
 }
 startBtn.addEventListener('click',async()=>{
- if(loading||running)return;
+ if(!materialReady||loading||running)return;
  loading=true;controls();setStatus('系统准备','正在计算这一轮的独立碰撞。');
  try{begin(await getAPI('draw',{method:'POST'}))}
  catch(e){loading=false;controls();setStatus('启动未完成',e.message==='409'?'环境参考已更新，请重新开始。这一轮未记录。':'这一轮没有记录。可按按钮重试。')}
@@ -287,3 +333,5 @@ function showAnalysis(d){
  const fair=document.createElement('p');fair.className='fairlabel';fair.textContent='虚线：公平随机基线 49.09% · 未证实稳定优势';c.append(fair);
 }
 retry('analysis',d=>{showAnalysis(d);import('./audit.mjs').then(m=>m.paint(d.audit)).catch(()=>{$('audit-pick').textContent='概率审计暂不可用，请刷新页面。';});},()=>{$('sample').textContent='暂未取得回测结果';$('audit-pick').textContent='历史诊断暂不可用。';});
+
+

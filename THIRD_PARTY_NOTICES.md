@@ -15,6 +15,11 @@
 - 发布核对：对照[广西福彩往期公告](https://www.gxcaipiao.com.cn/notice/list/ssq/1.html)分页逐期检查 144 条，另对照[上海福彩往期列表](https://www.swlc.net.cn/lottery/ssq.html?limit=100&view=previous)当时显示的最近 100 条。分页会随新公告变动，可按期号查阅，例如[广西福彩 2026144 期](https://www.gxcaipiao.com.cn/notice/detail/ssq/2026144.html)。
 - 文件 SHA-256：`cb0bfe60d0ddb3a267e26fd14d338e576030ac88acce0e36a5e2983423acfedf`。服务启动时校验文件字节。数据只含公开结果数字，不含公告原文、网页素材、真实用户记录或其他年度的数据包。
 
+**最近五轮的固定比对档** · [2024–2026 本地公开记录](public/data/history-draws-2024-2026.json)
+
+- 公开开奖事实，共 446 期；2024、2025 各 151 期，2026 收录 144 期，日期 2024-01-02 至 2026-12-15。主来源是广西福彩档案，期号、日期与号码均检验；与项目既有记录以及可核对的上海福彩等来源对照。详细来源与规则入口见 JSON 的 sources。
+- 只包含期号、日期、六红一蓝和必要的来源说明，无网页、图片、天气或私人账号数据。只用于事后比较基础奖级，不含任何附加活动、奖金或新预测，也未并入概率诊断数据。
+
 ## 可选的联网来源
 
 - **天气**：[Open-Meteo](https://open-meteo.com/) 的 [Forecast API](https://open-meteo.com/en/docs)，数据采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，免费接口另受[服务使用条款](https://open-meteo.com/en/terms)约束。仅在切入联网模式时，读取固定北京坐标 39.90°N、116.40°E、参考海拔 40 米的室外相对湿度和地面气压。展示时刻转为简短格式；两项数值用于估算空气密度。无附带天气数据集，也不将其当作室内实测或模型输入。

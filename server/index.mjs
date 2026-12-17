@@ -6,13 +6,13 @@ import { readFile } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
 import { Worker } from 'node:worker_threads';
 import {createHash,randomInt} from 'node:crypto';
-const port=Number(process.env.PORT||4185);
+const port=Number(process.env.PORT||4189);
 const network=createNetwork({changed:()=>{
  outdoorMotion=null;
  if(network.status().reference)void updateMotion();
 }});
 const validated=verifiedHistory(),auditApi=auditHandler(network);
-const routes={'/network.mjs':['network.mjs','text/javascript; charset=utf-8'],'/network.css':['network.css','text/css; charset=utf-8'],'/replay.mjs':['replay.mjs','text/javascript; charset=utf-8'],'/replay.css':['replay.css','text/css; charset=utf-8'],'/audit.mjs':['audit.mjs','text/javascript; charset=utf-8'],'/audit.css':['audit.css','text/css; charset=utf-8'],'/':['index.html','text/html; charset=utf-8'],'/style.css':['style.css','text/css; charset=utf-8'],'/app.mjs':['app.mjs','text/javascript; charset=utf-8'],'/render.mjs':['render.mjs','text/javascript; charset=utf-8'],'/mark.svg':['mark.svg','image/svg+xml'],'/favicon.ico':['mark.svg','image/svg+xml'],'/three.mjs':['three.mjs','text/javascript; charset=utf-8']};
+const routes={"/appearance.css":["appearance.css","text/css; charset=utf-8"],"/scene-gallery.mjs":["scene-gallery.mjs","text/javascript; charset=utf-8"],"/scene-titanium.mjs":["scene-titanium.mjs","text/javascript; charset=utf-8"],"/history-ui.mjs":["history-ui.mjs","text/javascript; charset=utf-8"],"/history-compare.mjs":["history-compare.mjs","text/javascript; charset=utf-8"],"/data/history-draws-2024-2026.json":["data/history-draws-2024-2026.json","application/json; charset=utf-8"],'/network.mjs':['network.mjs','text/javascript; charset=utf-8'],'/network.css':['network.css','text/css; charset=utf-8'],'/replay.mjs':['replay.mjs','text/javascript; charset=utf-8'],'/replay.css':['replay.css','text/css; charset=utf-8'],'/audit.mjs':['audit.mjs','text/javascript; charset=utf-8'],'/audit.css':['audit.css','text/css; charset=utf-8'],'/':['index.html','text/html; charset=utf-8'],'/style.css':['style.css','text/css; charset=utf-8'],'/instrument.css':['instrument.css','text/css; charset=utf-8'],'/gallery.css':['gallery.css','text/css; charset=utf-8'],'/app.mjs':['app.mjs','text/javascript; charset=utf-8'],'/render.mjs':['render.mjs','text/javascript; charset=utf-8'],'/mark.svg':['mark.svg','image/svg+xml'],'/favicon.ico':['mark.svg','image/svg+xml'],'/three.mjs':['three.mjs','text/javascript; charset=utf-8']};
 const enc=x=>gzipSync(JSON.stringify(x));
 let analysis=null,localMotion=null,outdoorMotion=null,busy=false,drawJobs=0;
 const work=(kind,more={})=>new Promise((res,rej)=>{
@@ -80,7 +80,7 @@ async function handler(req,res){
   if(pathname==='/api/motion')return api(req,res,motion);
   const {weather,online}=network.status();
   res.writeHead(analysis&&motion?200:503,{'Content-Type':'application/json','Cache-Control':'no-store'});
-  return res.end(JSON.stringify({ready:!!(analysis&&motion),weather,online}));
+  return res.end(JSON.stringify({ready:!!(analysis&&motion),weather,online,version:"4.4.0"}));
  }
  const file=Object.hasOwn(routes,pathname)?routes[pathname]:undefined; if(!file){res.writeHead(404);return res.end('Not found');}
  try{

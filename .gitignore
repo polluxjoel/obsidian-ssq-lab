@@ -40,7 +40,18 @@
 !/server/network.mjs
 !/public/network.mjs
 !/public/network.css
+!/public/instrument.css
+!/public/gallery.css
 !/tests/network.test.mjs
+
+!/public/appearance.css
+!/public/scene-gallery.mjs
+!/public/scene-titanium.mjs
+!/public/history-ui.mjs
+!/public/history-compare.mjs
+!/public/data/
+!/public/data/history-draws-2024-2026.json
+!/tests/history-compare.test.mjs
 
 # Local ledgers, receipts, secrets and generated archives stay private.
 /runtime/
