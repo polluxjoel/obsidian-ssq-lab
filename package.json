@@ -1,6 +1,6 @@
 {
   "name": "obsidian-ssq-lab",
-  "version": "4.4.1",
+  "version": "4.4.2-r2",
   "description": "Local WebGL physics, original replay, appearance themes and offline historical comparison. Noncommercial use only.",
   "license": "PolyForm-Noncommercial-1.0.0",
   "type": "module",

@@ -1,10 +1,9 @@
 import * as T from './three.mjs';
 
-export const CENTER=[-.393,.393];
-export const TRAVEL=.84, gate=[.15,-.20,.23], exit=[.15,-.452,.59];
-// Crossing time of the illuminated outlet, as a fraction of the recorded post-capture motion.
-export const RING_AT=.89, PASS_TIME=TRAVEL*(.24+.64*RING_AT);
-const colors=[0xd73945,0x2564d5], signal=0xe7c48e;
+import {CENTER,TRAVEL,REST_HOLD,gate,exit,RING_AT,PASS_TIME,trajectory,railBall,runnerCenter,channelSurface,GUIDE_RADIUS,CHANNEL_WIDTH,RAIL_LENGTH,RAIL_NORMAL} from './outlet-roll.mjs?v=4.4.2-r2';
+import {ballSurface,chamberInk,exitInk} from './ball-surface.mjs?v=4.4.2-r2';
+export {CENTER,TRAVEL,gate,exit,RING_AT,PASS_TIME,trajectory};
+const signal=0xe7c48e;
 const pos=(x,y,z)=>new T.Vector3(x,y,z);
 const cap=(x,a,b)=>Math.min(b,Math.max(a,x));
 function bevelBox(w,h,d,r=.012){
@@ -12,12 +11,6 @@ function bevelBox(w,h,d,r=.012){
  sh.moveTo(-x,-y);sh.lineTo(x,-y);sh.lineTo(x,y);sh.lineTo(-x,y);sh.closePath();
  const g=new T.ExtrudeGeometry(sh,{depth:d-2*r,steps:1,bevelEnabled:true,bevelThickness:r,bevelSize:r,bevelSegments:2,curveSegments:1});
  g.translate(0,0,-d/2+r);return g;
-}
-export function trajectory(p){
- const m=cap(p.age/TRAVEL,0,1);
- if(m<.24){const f=m/.24;return [p.x+(gate[0]-p.x)*f,p.y+(-.300-p.y)*f*f,p.z+(gate[2]-p.z)*f];}
- if(m<.88){const f=(m-.24)/.64;return [.15,-.30-.152*f,.23+.36*f];}
- const f=(m-.88)/.12;return [.15,exit[1]+Math.sin(f*Math.PI)*.012,exit[2]+.015*Math.sin(f*Math.PI)]; 
 }
 export function makeTitanium(canvas,gl){
  const scene=new T.Scene(), camera=new T.PerspectiveCamera(30,1,.1,16);
@@ -111,7 +104,6 @@ let keyId=0;for(const [x,y,z,i,c] of [[2.55,2.42,-0.5,3.55,0xdfeefa],[-1.72,1.97
  const face=new T.MeshPhysicalMaterial({color:0xe6edf9,metalness:0,roughness:.070,transmission:0,thickness:.051,attenuationDistance:1.65,attenuationColor:new T.Color(0xd6e8f8),transparent:true,opacity:0.079,depthWrite:false,ior:1.46,clearcoat:1,clearcoatRoughness:.052,envMapIntensity:1.18});
  const facet=new T.MeshPhysicalMaterial({color:0xd6e8f8,metalness:0,roughness:.085,transmission:0,thickness:.044,attenuationDistance:1.6,attenuationColor:new T.Color(0xe6edf9),transparent:true,opacity:0.47,depthWrite:false,ior:1.46,clearcoat:1,clearcoatRoughness:.049,envMapIntensity:1.24});
  const glass=[face,facet];
- const ballGeo=new T.SphereGeometry(.025,24,16), decalGeo=new T.CircleGeometry(.0145,32);
  const chambers=CENTER.map((x,i)=>{
   const g=new T.Group();g.position.x=x;root.add(g);
   const led=emit(0x9ba9bc,.12), pulse=emit(signal,0), alloy=mat(0x65707d,.80,.29,{roughnessMap:brush});
@@ -143,11 +135,16 @@ let keyId=0;for(const [x,y,z,i,c] of [[2.55,2.42,-0.5,3.55,0xdfeefa],[-1.72,1.97
   box(g,led,.026,.004,.003,-.238,.336,.300,.001);
   torus(g,titanium,.061,.006,.15,-.215,.23,true);
   torus(g,led,.052,.0028,.15,-.214,.23,true);
-  // The two runners are physically separated at the front. No opaque cap or inset.
-  const slope=t=>pos(.15,-.300-.152*t,.230+.360*t);
+  // Single sloped load-bearing floor. Guide walls are outboard of the sphere.
+  const asVec=xyz=>pos(...xyz), slope=t=>asVec(railBall(t));
+  const incline=Math.atan2(.152,.36),normal=asVec(RAIL_NORMAL);
+  const center=asVec(channelSurface(.5)).addScaledVector(normal,-.003);
+  const bed=mount(g,new T.BoxGeometry(CHANNEL_WIDTH,.006,RAIL_LENGTH),steel,...center.toArray());
+  bed.rotation.x=incline;bed.name='rolling-contact-bed-'+i;bed.receiveShadow=true;
   for(const sign of [-1,1]){
-   const path=new T.CatmullRomCurve3([pos(.15+sign*.035,-.248,.23),...[0,.12,.5,.88,1].map(t=>slope(t).add(pos(sign*.035,-.005,0)))]);
-   mount(g,new T.TubeGeometry(path,32,.005,10,false),steel,0,0,0);
+   const path=new T.LineCurve3(asVec(runnerCenter(0,sign)),asVec(runnerCenter(1,sign)));
+   const rail=mount(g,new T.TubeGeometry(path,1,GUIDE_RADIUS,16,false),steel,0,0,0);
+   rail.name='outboard-guide-'+i+'-'+sign;
    const strip=new T.CatmullRomCurve3([0,.5,1].map(t=>slope(t).add(pos(sign*.042,-.007,0))));
    mount(g,new T.TubeGeometry(strip,16,.0018,8,false),led,0,0,0);
    box(g,alloy,.024,.091,.078,.15+sign*.058,-.437,.52,.008);
@@ -158,11 +155,11 @@ let keyId=0;for(const [x,y,z,i,c] of [[2.55,2.42,-0.5,3.55,0xdfeefa],[-1.72,1.97
    const v=slope(.08+n*.092);
    box(g,graphite,.075,.005,.012,.15,v.y-.031,v.z,.002).rotation.x=.40;
   }
-  const lip=slope(RING_AT);
-  torus(g,dark,.042,.008,.15,lip.y,lip.z);
-  torus(g,titanium,.040,.005,.15,lip.y,lip.z+.006);
-  torus(g,led,.034,.0021,.15,lip.y,lip.z+.010);
-  const outletSignal=torus(g,pulse,.035,.0032,.15,lip.y,lip.z+.012);outletSignal.visible=false;
+  const throat=new T.Group();throat.position.copy(slope(RING_AT));throat.rotation.x=incline;throat.name='outlet-aperture-'+i;g.add(throat);
+  torus(throat,dark,.042,.008,0,0,0);
+  torus(throat,titanium,.040,.005,0,0,.006);
+  torus(throat,led,.034,.0021,0,0,.010);
+  const outletSignal=torus(throat,pulse,.035,.0032,0,0,.012);outletSignal.visible=false;
   box(g,dark,.171,.027,.154,.15,-.494,.562,.008);
   box(g,titanium,.145,.007,.144,.15,-.481,.562,.003);
   box(g,gasket,.092,.003,.074,.15,-.478,.596,.001);
@@ -171,26 +168,17 @@ let keyId=0;for(const [x,y,z,i,c] of [[2.55,2.42,-0.5,3.55,0xdfeefa],[-1.72,1.97
   return {g,rotors,outletSignal,balls:[],last:null,led,pulse};
  });
  function ball(parent,i,num){
-  const m=new T.MeshPhysicalMaterial({color:colors[i],metalness:.10,roughness:.26,clearcoat:.66,clearcoatRoughness:.13});
-  const o=mount(parent,ballGeo,m,0,0,0);
-  const texture=document.createElement('canvas');texture.width=56;texture.height=56;
-  const a=texture.getContext('2d');a.fillStyle='#f8fafc';a.beginPath();a.arc(28,28,26.5,0,Math.PI*2);a.fill();
-  a.fillStyle='#14191f';a.font='bold 31px Arial';a.textAlign='center';a.textBaseline='middle';a.fillText(String(num).padStart(2,'0'),28,29);
-  const t=new T.CanvasTexture(texture);t.colorSpace=T.SRGBColorSpace;
-  const lab=mount(o,decalGeo,new T.MeshBasicMaterial({map:t,alphaTest:.33,transparent:false,depthWrite:true,toneMapped:false}),0,0,.0218);
+  const o=ballSurface(i,num);parent.add(o);o.castShadow=o.receiveShadow=true;
   const stamp=shadow(parent,0,-.219,0,.083,.083,0.6);
-  return {o,lab,stamp};
+  return {o,stamp};
  }
- function coordinates(obj,p,twist,cameraQ){
-  obj.o.position.set(p.x,p.y,p.z);
-  obj.lab.quaternion.copy(cameraQ);
-  obj.lab.position.copy(pos(0,0,.02512).applyQuaternion(cameraQ));
-  obj.lab.rotateZ(twist);
+ function coordinates(obj,p,chamberTime){
+  obj.o.position.set(p.x,p.y,p.z);chamberInk(obj.o,chamberTime,p.profile);
   obj.stamp.position.x=p.x;obj.stamp.position.z=p.z;
   obj.stamp.material.opacity=cap(.62-(p.y+.2)*3,0,.62);
  }
  for(let k=0;k<2;k++){
-  const c=chambers[k];c.balls=Array.from({length:k?16:33},(_,i)=>ball(c.g,k,i+1));c.last=c.balls.map(b=>({o:ball(c.g,k,c.balls.indexOf(b)+1).o}));c.last.forEach(e=>{const stamp=c.g.children[c.g.children.indexOf(e.o)+1];stamp.visible=false;e.o.visible=false});
+  const c=chambers[k];c.balls=Array.from({length:k?16:33},(_,i)=>ball(c.g,k,i+1));c.last=c.balls.map((b,id)=>{const o=ballSurface(k,id+1);c.g.add(o);o.name='exit-ball-'+k+'-'+(id+1);o.castShadow=o.receiveShadow=true;o.visible=false;return {o};});
  }
 
  function polygonProfile(points,depth,bevel,m,x,y,z){
@@ -287,12 +275,12 @@ let keyId=0;for(const [x,y,z,i,c] of [[2.55,2.42,-0.5,3.55,0xdfeefa],[-1.72,1.97
    C.outletSignal.visible=ring>.10;C.pulse.emissiveIntensity=ring*2.2;
    for(const p of W.balls){
     const b=C.balls[p.number-1];b.o.visible=b.stamp.visible=p.alive;
-    if(p.alive)coordinates(b,p,Math.sin(W.t*6+p.number)*.73,camera.quaternion);
+    if(p.alive)coordinates(b,p,W.t);
    }
    for(const e of C.last)e.o.visible=false;
-   if(W.last&&W.last.age<TRAVEL){
+   if(W.last&&W.last.age<TRAVEL+REST_HOLD){
     const e=C.last[W.last.number-1].o;e.visible=true;e.position.set(...trajectory(W.last));
-    e.children[0].quaternion.copy(camera.quaternion);e.children[0].position.copy(pos(0,0,.02512).applyQuaternion(camera.quaternion));e.children[0].rotateZ(Math.sin(W.last.age*14)*.85*Math.max(0,1-W.last.age/TRAVEL));
+    exitInk(e,W.last,W.t,k);
    }
   }
   gl.render(scene,camera);

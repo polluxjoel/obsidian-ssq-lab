@@ -1,6 +1,7 @@
 import {startNetwork} from './network.mjs';
 import { saveRecording, loadRecording, listRecordings, readEvents } from './replay.mjs';
-import { renderer, fallback, TRAVEL, PASS_TIME, APPEARANCES, validAppearance } from './render.mjs';
+import { renderer, fallback, TRAVEL, PASS_TIME, APPEARANCES, validAppearance } from './render.mjs?v=4.4.2-r2';
+import {traceSeed,ballProfile,prepareOutlet,REST_HOLD} from './outlet-roll.mjs?v=4.4.2-r2';
 import { createHistoryPane } from './history-ui.mjs';
 import { makeSupportPanel } from './support-prompt.mjs?v=4.4.1-r4';
 const $=id=>document.getElementById(id), norm=n=>String(n).padStart(2,'0');
@@ -35,7 +36,7 @@ const key='obsidian-draws-v1', startBtn=$('start'), clock=$('timer');
 const valid=(a,max,n)=>Array.isArray(a)&&a.length===n&&new Set(a).size===n&&a.every(v=>Number.isInteger(v)&&v>=1&&v<=max);
 let logs=[];try{logs=JSON.parse(localStorage.getItem(key)||'[]').filter(o=>o&&typeof o.time==='string'&&Number.isFinite(Date.parse(o.time))&&valid(o.red,33,6)&&valid([o.blue],16,1)).slice(0,5)}catch{}
 const centers=[33,16], limit=[6,1];
-const makeWorld=ids=>ids.map(a=>({t:0,last:null,out:[],balls:a.map(number=>({number,x:0,y:0,z:0,alive:true}))}));
+const makeWorld=(ids,seed=0x73168eab)=>ids.map((a,k)=>({t:0,last:null,out:[],balls:a.map(number=>({number,x:0,y:0,z:0,alive:true,profile:ballProfile(seed,k,number)}))}));
 const idle=makeWorld(centers.map(n=>Array.from({length:n},(_,i)=>i+1)));
 for(const w of idle)w.balls.forEach((p,j)=>{p.x=((j*5%7)-3)*.075;p.z=(Math.floor(j/7)-2)*.08+.016*Math.sin(j*36);p.y=-.199});
 let world=idle, clip, loading=false, elapsed=0, lastTick=0, running=false, sound=false, ac, needFrame=true, scheduled=false;
@@ -142,7 +143,13 @@ function parse(d){
  const b=from64(d.frames),steps=from64(d.steps);
  if(b.length!==d.stride*d.n*2||steps.length!==2*d.n)throw Error('invalid frames');
  const {captures,landed}=readEvents(steps,d.n,d.fps,TRAVEL);
- return {...d,v:new DataView(b.buffer),steps,landed,captures};
+ const v=new DataView(b.buffer);
+ const seed=traceSeed(b),outlets=captures.map((time,i)=>{
+  const k=i===6?1:0,index=Math.round(time*d.fps),off=index*d.stride+(k?202:132),number=d.out[k][k?0:i];
+  const profile=ballProfile(seed,k,number),initialX=v.getInt16(2*(off+2),true)/1e4;
+  return {captureClock:v.getInt16(2*off,true)/100-v.getInt16(2*(off+1),true)/1000,profile,motion:prepareOutlet(profile,initialX)};
+ });
+ return {...d,v,steps,landed,captures,seed,outlets};
 }
 const int=(v,j)=>v.getInt16(j*2,true);
 function decode(t){
@@ -155,7 +162,8 @@ function decode(t){
   }
   w.t=(int(v,p)*(1-f)+int(v,q)*f)/100;
   const n=int(v,p+5),age=int(v,p+1)/1000;
-  w.last=n&&age>=0&&age<TRAVEL?{age:age+f/clip.fps,number:n,x:int(v,p+2)/1e4,y:int(v,p+3)/1e4,z:int(v,p+4)/1e4}:null;
+  const ordinal=(k?6:0)+clip.steps[2*a+k]-1;
+  w.last=n&&age>=0&&age<TRAVEL+REST_HOLD?{age:age+f/clip.fps,number:n,x:int(v,p+2)/1e4,y:int(v,p+3)/1e4,z:int(v,p+4)/1e4,...clip.outlets[ordinal]}:null;
   w.out=clip.out[k].slice(0,clip.steps[2*a+k]);p+=6;q+=6;
  }
 }
@@ -200,7 +208,7 @@ function paintPosition(soundOn){
   $('timeline').style.setProperty('--progress',100*index/(clip.n-1)+'%');
   setStatus(paused?'回放暂停':'原轨回放','第 '+(logs.indexOf(selected)+1)+' 条 · 已落槽 '+seats+' / 7 · 不新增记录');
  }else if(seats===7)setStatus('本轮结束','已落槽 7 / 7 · 保存轨迹中');
- else if(lastK===1)setStatus(world[1].last?'蓝球出舱':'蓝球混合',world[1].last?'终球正沿导轨下落。':'红球已出齐，蓝球舱正在混合。');
+ else if(lastK===1)setStatus(world[1].last?'蓝球出舱':'蓝球混合',world[1].last?'蓝球在浅槽内滚向落槽。':'红球已出齐，蓝球舱正在混合。');
  else setStatus(world[0].last?'红球出舱':caught===6?'切换蓝球舱':'红球混合','已落槽 '+seats+' / 6 颗红球');
  clock.textContent=elapsed.toFixed(2).padStart(5,'0')+' s';
 }
@@ -256,7 +264,7 @@ $('stopReplay').onclick=()=>{
  elapsed=(clip.n-1)/clip.fps;paintPosition(false);void finish();
 };
 function begin(d){
- clip=parse(d);source=d;world=makeWorld(clip.ids);
+ clip=parse(d);source=d;world=makeWorld(clip.ids,clip.seed);
  elapsed=0;lastTick=0;revealed=-1;caught=0;speed=1;
  running=true;loading=paused=false;
  if(replaying){

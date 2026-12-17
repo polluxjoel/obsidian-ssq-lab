@@ -1,7 +1,7 @@
 import * as T from './three.mjs';
-import {makeGallery,fallback} from './scene-gallery.mjs';
-import {makeTitanium} from './scene-titanium.mjs';
-export {CENTER,TRAVEL,gate,exit,RING_AT,PASS_TIME,trajectory} from './scene-gallery.mjs';
+import {makeGallery,fallback} from './scene-gallery.mjs?v=4.4.2-r2';
+import {makeTitanium} from './scene-titanium.mjs?v=4.4.2-r2';
+export {CENTER,TRAVEL,gate,exit,RING_AT,PASS_TIME,trajectory} from './scene-gallery.mjs?v=4.4.2-r2';
 export {fallback};
 export const APPEARANCES=Object.freeze({
  marble:'白大理石亮金',olive:'橄榄石绿 × 浅砂岩',titanium:'深舱钛芯'
