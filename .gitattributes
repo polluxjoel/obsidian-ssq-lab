@@ -1,0 +1,5 @@
+# V4's ledger checks the exact history bytes and fingerprints its analysis code.
+# Keep the original V4 bytes on every platform, including the Windows launcher.
+* -text
+data/ssq-2026.txt -text
+public/three.mjs -diff

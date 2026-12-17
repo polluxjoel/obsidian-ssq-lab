@@ -1,0 +1,7 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';import {Worker} from 'node:worker_threads';
+import {density} from '../server/physics.mjs';
+const job=(kind,more={})=>new Promise((r,j)=>{const w=new Worker(new URL('../server/worker.mjs',import.meta.url),{workerData:{kind,...more}});w.once('message',r);w.once('error',j);});
+test('fixed holdout, aligned issue, authentic benchmark',async()=>{const a=await job('analysis');assert.equal(a.points.length,48);assert.equal(a.points[0].issue,2026097);assert.equal(a.points.at(-1).issue,2026144);assert.equal(a.comparison[0].total,28);assert.equal(a.comparison[1].hits,13);assert.ok(a.comparison[2].total<=28);assert.ok(a.brier.jepa[0]>a.brier.fair[0]);});
+test('backend supplies 30 FPS fully resolved trajectories and 6+1 output',async()=>{const m=await job('motion',{seed:20261217});assert.equal(m.fps,30);assert.equal(m.stride,208);assert.ok(m.complete);assert.equal(new Set(m.out[0]).size,6);assert.equal(m.out[1].length,1);assert.equal(Buffer.from(m.frames,'base64').length,m.n*m.stride*2);assert.equal(Buffer.from(m.steps,'base64').length,m.n*2);});
+test('front has no exposed parameter controls or on-client engine',()=>{const html=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');assert.doesNotMatch(html,/<input|<select|<form/i);assert.doesNotMatch(html,/physics\.mjs|open-meteo\.com/i);});

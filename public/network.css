@@ -1,0 +1,29 @@
+.network-mode{
+  position:relative;isolation:isolate;display:grid;grid-template-columns:1fr 1fr;align-items:center;
+  padding:3px;height:38px;width:152px;cursor:pointer;border:1px solid #42534d;
+  border-radius:22px;background:#101716;box-shadow:inset 0 1px 5px #050808;
+  color:#a8b8af;font-size:12px;font-weight:600;letter-spacing:.04em
+}
+.network-mode:before{
+  content:'';position:absolute;z-index:-1;inset:3px auto 3px 3px;width:calc(50% - 3px);
+  background:#34463e;border:1px solid #4d6659;box-sizing:border-box;border-radius:20px;
+  box-shadow:0 1px 5px #0005;transition:transform .2s ease,background .2s ease
+}
+.network-mode span{display:flex;align-items:center;justify-content:center;gap:5px}
+.network-mode svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.network-mode[aria-checked=false] span:first-child{color:#edfff5}
+.network-mode[aria-checked=true]:before{transform:translateX(100%);background:#bbefd0;border-color:#ddffeb}
+.network-mode[aria-checked=true] span:last-child{color:#112a20}
+.network-mode:not(:disabled):hover{border-color:#8fba9f}
+.network-mode:disabled,.network-mode[aria-busy=true]{opacity:.65;cursor:wait}
+#networkStatus{display:block;margin-top:3px;font-size:12px;font-variant-numeric:tabular-nums;color:#c5d5cc}
+#networkStatus:before{content:'';display:inline-block;width:6px;height:6px;margin:0 7px 2px 0;border-radius:50%;background:currentColor}
+#networkStatus[data-state=outdoor-reference]{color:#bcf3d0}
+#networkStatus[data-state=unavailable],#networkStatus[data-state=unknown]{color:#f7c891}
+#networkStatus[data-state=loading]{color:#bad6f1}
+#weatherCredit{white-space:nowrap}
+#weatherCredit a{color:inherit;text-underline-offset:3px}
+#audit-verify:disabled{opacity:.62;cursor:not-allowed}
+@media(max-width:735px){.network-mode{width:132px;height:36px}.network-mode span{gap:3px}}
+@media(max-width:405px){.brand small{display:none}.network-mode{width:128px}.brand{gap:7px}}
+@media(prefers-reduced-motion:reduce){.network-mode:before{transition:none}}

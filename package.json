@@ -1,0 +1,15 @@
+{
+  "name": "obsidian-ssq-lab",
+  "version": "4.1.0",
+  "description": "Local WebGL lottery physics, trajectory replay and probability audits. Noncommercial use only.",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server/index.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

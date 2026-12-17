@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101417"><title>熔镜 · 轨迹回放实验室</title><link rel="stylesheet" href="/style.css"><link rel="icon" type="image/svg+xml" href="/mark.svg"><link rel="stylesheet" href="/audit.css"><link rel="stylesheet" href="/replay.css"><link rel="stylesheet" href="/network.css"></head>
+<body><div class="wrap">
+<header class="mast"><a href="/" class="brand"><i class="mark" aria-hidden="true"></i><span>熔镜 <small>OBSIDIAN</small></span></a><div class="mastactions"><button type="button" id="networkMode" class="network-mode" role="switch" aria-checked="false" aria-label="联网参考" aria-describedby="networkStatus modeNote" disabled>
+ <span aria-hidden="true"><svg viewBox="0 0 20 20"><rect x="2.8" y="3.4" width="14.4" height="10.2" rx="1.7"/><path d="M10 13.8v3m-3.3 0h6.6"/></svg>本地</span>
+ <span aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M2 7a12.3 12.3 0 0 1 16 0M5 10a7.8 7.8 0 0 1 10 0M8 13a3.2 3.2 0 0 1 4 0M10 16h.01"/></svg>联网</span>
+</button><button type="button" id="audio" class="icon" aria-pressed="false" aria-label="开启声音"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 9l5 6m0-6-5 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button></div></header>
+<main>
+<div class="title"><div><div class="label"><span class="line"></span> 概率实验室 <b>/</b> 双舱回放</div><h1>让随机，<em>看得见。</em></h1></div><p>33 颗红球、16 颗蓝球。切到出球口看球落槽，再用慢放看清每次碰撞。<br>模拟引入北京参考海拔，联网可读取当地室外湿度与气压。<span id="networkStatus" role="status" aria-live="polite">正在确认本机模式…</span></p></div>
+<div class="console">
+<section class="instrument" aria-label="三维摇奖台">
+<div class="stage" id="stage">
+<div class="field"></div><canvas id="view" aria-label="双舱摇奖机动画"></canvas>
+<div class="optics" role="group" aria-label="摇奖机视角">
+<button id="camWide" type="button" aria-pressed="true"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3" width="13" height="10" rx="2"/><path d="M8 3v10"/></svg>全景</button>
+<button id="camGate" type="button" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="4"/><path d="M8 1v4m0 6v4M1 8h4m6 0h4"/></svg>出球口</button></div>
+<div id="gateName">红球舱</div>
+<div id="replayFlag" hidden>原轨回放</div>
+<div class="stags"><span><small class="dot red"></small> 01 <b>红球舱</b></span><span>02 <b>蓝球舱</b> <small class="dot blue"></small></span></div>
+<div class="stagbottom"><span id="gfx">三维视窗</span><span id="timer">00.0 s</span></div>
+</div>
+<div class="transport" id="transport" hidden>
+<div class="scrub">
+ <div id="timeline"><div id="marks" aria-label="七个出球时刻"></div></div>
+ <span id="timeReplay"></span>
+</div>
+<div class="deck">
+ <button type="button" id="pauseReplay">暂停</button>
+ <button type="button" id="speedReplay" title="切换回放速度">1×</button>
+ <span>点击色标定格过环</span>
+ <button type="button" id="stopReplay">结束回放</button>
+</div>
+</div>
+<div class="controls">
+<div class="status"><div class="label" id="phase" aria-live="polite">设备待机</div><p id="status">等待启动。红球出齐后开启蓝球舱。</p></div>
+<button id="start" type="button"><span class="play" aria-hidden="true">▶</span><span id="startlabel">开始摇奖</span><span class="key" aria-hidden="true">↵</span></button>
+</div>
+<div class="rail" aria-label="本轮出球" id="slots"></div>
+</section>
+<aside class="archive" aria-label="最近五次摇奖">
+<div class="label"><span class="line"></span> 摇奖记录</div>
+<div class="archiveTitle"><h2>最近五轮</h2><p><strong id="count">00</strong><span> / 05</span></p></div>
+<p class="archiveCaption">红球升序 · 蓝球单列 · 回放保留出球顺序</p>
+<ol id="history"></ol>
+</aside></div>
+<p class="machineNote">闸前为三维碰撞模拟，捕获后沿导轨演示落槽。最近五轮只存本浏览器，不参与概率评分。<span id="modeNote">联网仅供查询，不对外发布。</span><span id="weatherCredit" hidden> 天气参考：Open-Meteo</span></p>
+<section class="experiment audit" aria-labelledby="audit-title">
+<div class="expHead">
+ <div><div class="label"><span class="line"></span> 概率实验 <b>/</b> 01</div>
+ <h2 id="audit-title">比随机更准吗？</h2></div>
+ <p>用 2026 年前 96 期训练，逐期回看第 097 至 144 期。此区间已经看过，只作历史诊断，不算新盲测。</p>
+</div>
+<div class="audit-layout">
+ <div class="plot audit-plot">
+  <div class="audit-top"><h3>相对随机的平均得分差</h3><small>零线以上更好</small></div>
+  <div class="audit-keys"><span class="mix">融合</span><span class="bayes">贝叶斯</span><span class="jepa">JEPA</span></div>
+  <svg id="audit-chart" aria-label="历史逐期平均得分差，方向键可查看期次" role="group" tabindex="0" aria-describedby="audit-pick"></svg>
+  <p id="audit-pick" aria-live="polite">正在计算 48 期误差…</p>
+  <p class="scale">图中数值＝（均匀基准 − 模型）的累计平均 Brier 差 × 10,000。左右键或触摸可查看。</p>
+ </div>
+ <div class="score audit-scores">
+  <div class="label">Brier 评分 <b>/</b> 越小越好</div>
+  <h3 id="audit-finding">比较四组概率</h3>
+  <table id="audit-table"><caption>历史平均误差 · 红蓝各占一半</caption>
+    <thead><tr><th scope="col">模型</th><th scope="col">红球</th><th scope="col">蓝球</th><th scope="col">综合</th></tr></thead><tbody></tbody></table>
+  <div class="weightTitle">第 145 期初始融合权重</div>
+  <div id="audit-mix"></div><p id="audit-weights"></p>
+ </div>
+</div>
+<details class="audit-method"><summary>这四组概率怎么比较？</summary>
+<p><b>均匀基准</b>假定每个红球的入选概率均为 6/33，每个蓝球均为 1/16。<b>贝叶斯收缩</b>把最近 20 期频次向公平基准拉回，避免把偶然波动看成稳定趋势。<b>JEPA</b> 用前 8 期的特征估计下一期的边际概率。</p>
+<p><b>融合</b>从均匀 50%、贝叶斯 25%、JEPA 25% 开始，每次开奖后才根据误差调整下一期权重。每期红蓝分别取逐球平方误差均值，再各占一半；同一期不是 49 个独立样本。这里比较的是概率，不是中奖率。旧年份缺少逐期设备与球组信息，未混入训练。上方 3D 摇奖也不参与此评分。</p>
+</details>
+</section>
+<section class="audit-future" aria-labelledby="audit-next">
+ <div class="audit-live">
+  <div class="label"><span class="line"></span> 新数据验证 <b>/</b> 02</div>
+  <h2 id="audit-next">先封存，再开奖。</h2>
+  <p id="audit-issue">正在读取本机实验记录…</p>
+  <div class="audit-action">
+    <button id="audit-lock" type="button" disabled>封存本期概率</button>
+    <button id="audit-verify" type="button" hidden>联网核验两处福彩公告</button>
+    <a id="audit-receipt" href="/api/audit/receipt" hidden download>下载封存记录</a>
+  </div>
+  <p id="audit-state" role="status"></p>
+  <p class="fine">本版独立记账。若已在旧版封存，请回到旧版核验，不要重复封存。实验时间按北京时间（Asia/Shanghai）。本机记录可校验摘要，不是第三方时间戳。切到联网后仍需点击「联网核验」才查询广西、上海福彩；两地公告一致才更新。</p>
+ </div>
+ <div class="audit-meter">
+  <div class="label">融合对均匀 <b>/</b> 只计按时封存的期次</div>
+  <div class="meter-values">
+   <div><small>已核验样本</small><strong id="audit-n">—</strong></div>
+   <div><small>序贯证据 E</small><strong id="audit-e">—</strong></div>
+  </div>
+  <p id="audit-verdict">不把历史回测当成新证据。</p>
+  <ol id="audit-events"></ol>
+  <details class="audit-explain"><summary>如何读 E 值？</summary>
+   <p>证据从 1 开始。只检验融合概率相对均匀分布的综合误差。若它在给定过去后每期都没有平均优势，且如实、连续地核验所有已锁定期次，证据曾达到 20 的误报概率至多为 5%。这不是中奖倍数，也不是成功概率。</p>
+  </details>
+ </div>
+</section>
+<details class="journal" id="auditLedger">
+ <summary><span>逐期审计明细</span><small id="ledgerBrief">历史与前瞻分开核对</small></summary>
+ <div class="journal-head">
+  <div class="seg" role="group" aria-label="选择审计范围">
+   <button type="button" id="pastAudit" aria-pressed="true">历史诊断</button>
+   <button type="button" id="freshAudit" aria-pressed="false">本机前瞻</button>
+  </div>
+  <p id="ledgerCount" role="status"></p>
+ </div>
+ <div class="journal-body" tabindex="0" aria-label="逐期分数，按期号从新到旧">
+ <table id="ledgerRows"><thead></thead><tbody></tbody></table>
+ </div>
+ <p class="journal-caption" id="ledgerExplain">单期差值 =（均匀误差 − 融合误差）× 10,000。</p>
+</details>
+<section class="experiment" aria-labelledby="experiment-title">
+<div class="expHead"><div><div class="label"><span class="line"></span> 方向对照 <b>/</b> 03</div><h2 id="experiment-title">只看和值方向。</h2></div><p>JEPA 思路用历史窗口学习下一期的表示；缠论代理用已确认的局部顶底判断红球和值方向。只检验方向，不表示中奖率，也不参与概率融合或物理模拟。</p></div>
+<div class="plots"><div class="plot"><div class="plotHead"><span id="sample">读取历史样本</span><div><i class="legend actual"></i> 实际和值 <i class="legend jepa"></i> JEPA 估计 <i class="legend chan"></i> 缠论方向</div></div><svg id="trend" viewBox="0 0 720 232" role="img" aria-label="历史实际和值、JEPA 估计与缠论方向"></svg><p id="detail">缠论标记只表示方向，不是预测点位。</p></div><div class="score"><div class="label">同一批有信号的期次</div><h3>方向命中</h3><div id="bars"></div></div></div>
+</section>
+</main>
+<footer><span>OBSIDIAN / 4.1.0</span><span>非官方物理模拟，不预测真实开奖结果。</span></footer>
+</div><script type="module" src="/app.mjs?v=4.1.0"></script></body></html>
