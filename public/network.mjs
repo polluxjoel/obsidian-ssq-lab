@@ -19,7 +19,7 @@ export function startNetwork() {
     const ref = state?.reference;
     let message;
     if (!state) message = '本机服务暂不可用，无法确认联网状态。';
-    else if (!state.online) message = '本地参数 · 不访问外网';
+    else if (!state.online) message = '本地模拟 · 天气与核验离线';
     else if (state.weather === 'loading') message = '正在读取北京室外参考值，暂用本地参数';
     else if (ref) message = '北京 ' + ref.time.slice(11) + ' · 湿度 ' + ref.rh + '% · ' + ref.pressure + ' hPa';
     else message = '天气参考不可用 · 已回退本地参数';

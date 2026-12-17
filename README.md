@@ -1,23 +1,23 @@
 # 熔镜 OBSIDIAN · 双色球实验室
 
-**v4.4.0 · 材质模板与历史比对** · Node.js 22+ · Three.js r170 · [源码公开，非商业许可](LICENSE.md)
+**v4.4.1 · 可选的 GitHub 项目支持** · Node.js 22+ · Three.js r170 · [源码公开，非商业许可](LICENSE.md)
 
 一颗球是怎么出的？一个模型真的比均匀概率更准吗？熔镜把这两个问题分开：上半屏让你放慢玻璃舱里的碰撞，下半屏把每一期的概率和误差摊开核对。**模拟不受模型控制，模型也不拿模拟出球当训练数据。**
 
 > **结论先行：** 在随附的 48 期历史诊断中，融合模型的综合 Brier 误差为 **0.103728**，均匀基准为 **0.103677**。误差越低越好，融合模型没有胜出。这里不提供投注、代购或中奖承诺。
 
-A local-first WebGL lottery simulator with slow-motion replay and a separate probability audit. Optional online mode reads Beijing weather and enables on-demand result verification. On 48 historical draws the ensemble did **not** beat the uniform baseline. Source available for noncommercial use under [PolyForm Noncommercial 1.0.0](LICENSE.md).
+A local-first WebGL lottery simulator with slow-motion replay and a separate probability audit. Optional online mode reads Beijing weather and enables on-demand result verification. After 20 locally saved runs, an optional star prompt uses only the active local GitHub CLI account, and only upon explicit confirmation. On 48 historical draws the ensemble did **not** beat the uniform baseline. Source available for noncommercial use under [PolyForm Noncommercial 1.0.0](LICENSE.md).
 
 ## 两分钟体验
 
-这次加入三套可现场切换的材质：**白大理石亮金**（默认）、**橄榄石绿 × 浅砂岩**、**深舱钛芯**。三套外观共用同一个模拟、机位状态、轨迹和最近五轮；切换不重抽，也不改号码。浏览器会记住上次选的外观。
+提供三套可现场切换的材质：**白大理石亮金**（默认）、**橄榄石绿 × 浅砂岩**、**深舱钛芯**。三套外观共用同一个模拟、机位状态、轨迹和最近五轮；切换不重抽，也不改号码。浏览器会记住上次选的外观。
 
 最近五轮的「对照」可在本机查询随包的 **446 期**公开开奖记录（2024-01-02 至 2026-12-15），显示是否有全号一致、符合基础奖级的期号和开奖日期。按基础奖级事后比对，**不含福运奖、派奖等活动、不计算奖金、不代表真实中奖**。旧的 48 期模型诊断独立保留，不引入额外年份训练。
 
 安装 [Node.js 22 或更高版本](https://nodejs.org/)，下载并完整解压本仓库。**不必运行 `npm install`**，所需的 Three.js 模块已随源码提供。
 
 - **Windows**：双击 `Start_Obsidian_Replay.cmd`，等待浏览器打开。关闭启动窗口即可停止。
-- **其他平台或命令行**：在项目根目录运行 `npm start`，打开 <http://127.0.0.1:4189/>。按 `Ctrl+C` 停止。
+- **其他平台或命令行**：在项目根目录运行 `npm start`，打开 <http://127.0.0.1:4190/>。按 `Ctrl+C` 停止。
 
 1. 点「开始摇奖」，看六颗红球和一颗蓝球依次落槽。画面下方保留原始顺序，右侧最近五轮自动把红球升序排列，蓝球单列。
 2. 在最近一轮点「回放」，选 **0.25×**，再点时间轴上方色标，镜头会切到那颗球经过出口的瞬间。暂停后用方向键逐帧查看。回放读取原始 120 Hz 轨迹，不重新摇奖。
@@ -37,6 +37,13 @@ A local-first WebGL lottery simulator with slow-motion replay and a separate pro
 | 双源公告核验 | 服务器拒绝外部查询 | 到实验核验时间后，仍须手动点击核验 |
 
 切回本地会清空天气引用并取消在途外部查询，迟到的核验结果不能入账。已保存的回放不受影响。**联网不是部署**：服务仍只监听本机，不把浏览器历史、封存记录或用户号码发给外站。
+
+## 可选的项目支持
+
+在本版本、同一个浏览器累计完成且成功保存 20 次不同的模拟后，会显示一次可关闭的 GitHub 加星提示。不计开始按钮点击、回放、材质切换、未持久保存的轮次。最近五轮只用于显示；累计次数和提示状态保存在本浏览器，不上传。清理站点数据会清除这些状态。可选择「暂不」，功能不受影响；之后如有需要可主动从页脚打开「支持项目」。
+
+只在点击「确认在 GitHub 加星」后，程序才通过电脑上已授权的 [GitHub CLI](https://cli.github.com/) 账号，为固定的公开项目 [polluxjoel/obsidian-ssq-lab](https://github.com/polluxjoel/obsidian-ssq-lab) 加星；已经加过星就不重复写入。GitHub 加星是公开操作。程序不索取、输出或保存令牌，不接受自定义仓库或命令，也不会自动打开网页、自动重试、改变天气与公告核验的本地／联网状态。未授权时，可自行在终端执行 gh auth login --hostname github.com --web，以自己的账号完成一次官方授权，再回来手动确认。不要将此仅限本机身份的功能暴露给公网、代理或共享浏览器。
+
 
 ## 两条独立的实现路径
 
@@ -59,14 +66,14 @@ A local-first WebGL lottery simulator with slow-motion replay and a separate pro
 
 历史区间在设计阶段已经看过，这不是盲测。没有混入更早年份，也没有证据说明换机器、换流程后还能外推。均匀基准是红球 `6/33`、蓝球 `1/16` 的**边际概率**，不是一注全中的概率。
 
-**复现实验**：在项目根目录运行 `npm test` 检查碰撞、回放、评分和封存逻辑。启动后可直接读取本机 [分析 JSON](http://127.0.0.1:4189/api/analysis)，查看 `audit.scores` 和 `audit.series`。测试中构造的未来期次不是真实开奖结果。
+**复现实验**：在项目根目录运行 `npm test` 检查碰撞、回放、评分和封存逻辑。启动后可直接读取本机 [分析 JSON](http://127.0.0.1:4190/api/analysis)，查看 `audit.scores` 和 `audit.series`。测试中构造的未来期次不是真实开奖结果。
 
 **前瞻窗口**固定为 2026145–2026151，不随日历滚动。只统计按时封存且通过双源核验的期次；过期不能补填。七期样本很小，不能据此证明微小优势。下载本仓库不会继承任何人的回执或实验历史。
 
 ## 数据与隐私
 
 - [联网控制](server/network.mjs)仅读取 [Open-Meteo](https://open-meteo.com/) 固定北京坐标的室外参考，不获取你的定位。联网且点击核验时会访问[广西福彩](https://www.gxcaipiao.com.cn/notice/list/ssq/1.html)及[上海福彩](https://www.swlc.net.cn/lottery/ssq.html?limit=100&view=previous)。
-- 最近五轮只保存在浏览器中；封存记录保存在本机 `runtime/`。**4.4 使用独立目录和端口 4189。请勿迁入旧版 4182–4188 的记录**，旧实验请在原版本继续核验，不要跨版本重复封存。请勿把记录、回执、浏览器数据或密钥提交到公开仓库。
+- 最近五轮只保存在浏览器中；封存记录保存在本机 `runtime/`。**4.4.1 使用独立目录和端口 4190。请勿迁入旧版 4182–4189 的记录**，旧实验请在原版本继续核验，不要跨版本重复封存。请勿把记录、回执、浏览器数据或密钥提交到公开仓库。
 - [数据格式、资料来源、论文与借鉴项目及作者](THIRD_PARTY_NOTICES.md)列明了每项参考在这里的用途。
 
 ## 致谢与许可

@@ -1,13 +1,14 @@
 // One immutable recording per completed run. This module cannot request a draw.
 export const SCHEMA = 'OB-MOTION/1'; // Includes the outlet animation and timing convention.
-const DB = 'obsidian-replay-v1', STORE = 'runs';
+const DB = 'obsidian-replay-v1', STORE = 'runs', USAGE='thanked-usage', COUNTED='thanked-runs';
+const THRESHOLD=20, USAGE_KEY='local-only';
 const memory = new Map();
 let database;
 
 function open(){
  if(!database)database=new Promise((resolve,reject)=>{
-  const req=indexedDB.open(DB,1);
-  req.onupgradeneeded=()=>req.result.createObjectStore(STORE);
+  const req=indexedDB.open(DB,2);
+  req.onupgradeneeded=()=>{for(const name of [STORE,USAGE,COUNTED])if(!req.result.objectStoreNames.contains(name))req.result.createObjectStore(name);};
   req.onblocked=req.onerror=()=>reject(Error('storage unavailable'));
   req.onsuccess=()=>{const db=req.result;db.onversionchange=()=>db.close();resolve(db)};
  });
@@ -25,6 +26,65 @@ async function use(mode,action){
   tx.onabort=tx.onerror=()=>reject(Error('recording storage unavailable'));
  });
 }
+
+// A transactional count of distinct durably saved live rounds; hashes stay in this browser.
+const emptyUsage=()=>({count:0,prompt:'new'});
+export function nextSupportUsage(current,action){
+ const count=Number.isSafeInteger(current?.count)&&current.count>=0?current.count:0;
+ const prompt=['new','offered','dismissed','starred'].includes(current?.prompt)?current.prompt:'new';
+ if(action==='record')return {count:Math.min(Number.MAX_SAFE_INTEGER,count+1),prompt};
+ if(count<THRESHOLD)return {count,prompt};
+ if(action==='offer'&&prompt==='new')return {count,prompt:'offered'};
+ if(action==='dismissed'&&(prompt==='new'||prompt==='offered'))return {count,prompt:'dismissed'};
+ if(action==='starred')return {count,prompt:'starred'};
+ return {count,prompt};
+}
+export async function readSupportUsage(){
+ try{
+  const db=await open();
+  return await timeout(new Promise((resolve,reject)=>{
+   const tx=db.transaction(USAGE,'readonly'),found=tx.objectStore(USAGE).get(USAGE_KEY);
+   tx.oncomplete=()=>resolve(nextSupportUsage(found.result));tx.onerror=tx.onabort=()=>reject(Error('local usage unavailable'));
+  }));
+ }catch{return null;}
+}
+async function usageDecision(action){
+ try{
+  const db=await open();return await timeout(new Promise((resolve,reject)=>{
+   const tx=db.transaction(USAGE,'readwrite'),store=tx.objectStore(USAGE),get=store.get(USAGE_KEY);
+   let changed=false;
+   get.onsuccess=()=>{
+    const before=nextSupportUsage(get.result),after=nextSupportUsage(before,action);
+    if(before.prompt!==after.prompt){store.put(after,USAGE_KEY);changed=true;}
+   };
+   tx.oncomplete=()=>resolve(changed);tx.onerror=tx.onabort=()=>reject(Error('local usage unavailable'));
+  }));
+ }catch{return false;}
+}
+export const claimSupportPrompt=()=>usageDecision('offer');
+export const saveSupportDecision=action=>['dismissed','starred'].includes(action)?usageDecision(action):Promise.resolve(false);
+
+async function persistRecording(payload,record,keep,complete){
+ const db=await open();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction([STORE,USAGE,COUNTED],'readwrite'),runs=tx.objectStore(STORE),counts=tx.objectStore(USAGE),seen=tx.objectStore(COUNTED);
+  const tm=setTimeout(()=>{try{tx.abort();}catch{}},2800);
+  tx.oncomplete=()=>{clearTimeout(tm);resolve();};
+  tx.onabort=tx.onerror=()=>{clearTimeout(tm);reject(Error('recording storage unavailable'));};
+  const keys=runs.getAllKeys();
+  keys.onsuccess=()=>{for(const k of keys.result)if(!keep.has(k))runs.delete(k);};
+  runs.put(payload,record.id);
+  if(complete&&/^[a-f0-9]{64}$/.test(record.id)){
+   const old=seen.get(record.id);
+   old.onsuccess=()=>{
+    if(old.result!==undefined)return;
+    const count=counts.get(USAGE_KEY);
+    count.onsuccess=()=>{counts.put(nextSupportUsage(count.result??emptyUsage(),'record'),USAGE_KEY);seen.add(true,record.id);};
+   };
+  }
+ });
+}
+
 async function digest(text){
  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));
  return Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('');
@@ -42,11 +102,7 @@ export async function saveRecording(raw,time,previous,allowDisk=true){
  for(const k of memory.keys())if(!keep.has(k))memory.delete(k);
  if(allowDisk){
   try{
-   await timeout(use('readwrite',store=>{
-    const keys=store.getAllKeys();
-    keys.onsuccess=()=>{for(const key of keys.result)if(!keep.has(key))store.delete(key)};
-    store.put(payload,record.id);
-   }));
+   await timeout(persistRecording(payload,record,keep,raw.complete===true));
    return {record,durable:true};
   }catch{/* Browsers may deny local storage. Keep the original recording in this tab. */}
  }

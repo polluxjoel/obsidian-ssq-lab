@@ -53,6 +53,12 @@
 !/public/data/history-draws-2024-2026.json
 !/tests/history-compare.test.mjs
 
+!/public/support.css
+!/public/support-prompt.mjs
+!/server/github-star.mjs
+!/server/github-star-http.mjs
+!/tests/github-star.test.mjs
+
 # Local ledgers, receipts, secrets and generated archives stay private.
 /runtime/
 **/runtime/**

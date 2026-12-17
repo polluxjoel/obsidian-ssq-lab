@@ -2,6 +2,7 @@ import {startNetwork} from './network.mjs';
 import { saveRecording, loadRecording, listRecordings, readEvents } from './replay.mjs';
 import { renderer, fallback, TRAVEL, PASS_TIME, APPEARANCES, validAppearance } from './render.mjs';
 import { createHistoryPane } from './history-ui.mjs';
+import { makeSupportPanel } from './support-prompt.mjs?v=4.4.1-r4';
 const $=id=>document.getElementById(id), norm=n=>String(n).padStart(2,'0');
 const svg=(tag,attr,text)=>{const el=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attr))el.setAttribute(k,v);if(text!=null)el.textContent=text;return el;};
 startNetwork();
@@ -65,6 +66,7 @@ function controls(){
  $('replayFlag').textContent=paused?'回放暂停':'原轨回放';
  $('history').querySelectorAll('.replay').forEach(btn=>{btn.disabled=busy});
 }
+const support=makeSupportPanel(document);
 const comparison=createHistoryPane($,picked=>{
  $('history').querySelectorAll('.history-pick').forEach(x=>{const on=x.dataset.key===picked;x.setAttribute('aria-pressed',String(on));x.closest('.record').classList.toggle('comparing',on)});
 });
@@ -219,6 +221,7 @@ async function finish(){
   if(storageOK)try{localStorage.setItem(key,JSON.stringify(logs))}catch{storageOK=false}
   loading=false;
   setStatus('本轮结束',durable&&storageOK?'原轨迹已存入最近五轮。':'浏览器存储受限，轨迹仅在本页可用。');
+  if(durable)void support.afterDurableRecording();
  }
  drawLogs(comparisonRecord);controls();
 }
