@@ -10,15 +10,16 @@ export function startNetwork() {
   function paint(next) {
     const changed = state?.revision !== next?.revision;
     state = next;
-    control.disabled = !state;
+    control.disabled = !state || !!state.cloud;
     control.setAttribute('aria-checked', String(!!state?.online));
     control.setAttribute('aria-busy', 'false');
-    control.title = !state ? '等待本机服务回应' : state.online
+    control.title = !state ? '等待服务回应' : state.cloud ? '云端演示固定使用离线参数；本地版可切换' : state.online
       ? '切回本地，立即停用天气参考并取消在途核验'
       : '联网读取一次北京室外湿度与气压；核验公告仍需另点';
     const ref = state?.reference;
     let message;
     if (!state) message = '本机服务暂不可用，无法确认联网状态。';
+    else if (state.cloud) message = '云端模拟 · 使用离线参数；联网及封存在本地版操作';
     else if (!state.online) message = '本地模拟 · 天气与核验离线';
     else if (state.weather === 'loading') message = '正在读取北京室外参考值，暂用本地参数';
     else if (ref) message = '北京 ' + ref.time.slice(11) + ' · 湿度 ' + ref.rh + '% · ' + ref.pressure + ' hPa';
@@ -59,7 +60,7 @@ export function startNetwork() {
   }
 
   control.addEventListener('click', async () => {
-    if (!state || switching) return;
+    if (!state || state.cloud || switching) return;
     switching = true;
     ++sequence;
     clearTimeout(timer);

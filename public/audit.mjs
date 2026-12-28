@@ -147,15 +147,15 @@ function ledger(update){
   const next=v.canLock?v.cutoff:(!v.reviewOpen&&!done&&!bad&&Date.parse(v.review)>Date.parse(v.clock)?v.review:null);
   if(next)wakeup=setTimeout(()=>refresh('status'),Math.max(500,Date.parse(next)-Date.parse(v.clock)+500));
  }
- function unavailable(){
+ function unavailable(cloud=false){
   clearTimeout(wakeup);
   update(null);
   lock.disabled=verify.disabled=true;lock.hidden=verify.hidden=receipt.hidden=true;
-  $('audit-issue').textContent='本机记录暂不可用。';
+  $('audit-issue').textContent=cloud?'云端演示 · 本机封存不共享。':'本机记录暂不可用。';
   $('audit-n').textContent=$('audit-e').textContent='—';
   $('audit-events').replaceChildren();
   $('audit-verdict').textContent='读取失败，暂不显示前瞻证据。';
-  state.textContent='请刷新页面，确认本机记录后再操作。';
+  state.textContent=cloud?'请使用本地版进行封存及核验。':'请刷新页面，确认本机记录后再操作。';
  }
  async function refresh(kind){
   if(pending){if(kind==='status')queued=true;return}
@@ -166,11 +166,11 @@ function ledger(update){
   const call=async name=>{
    const r=await fetch('/api/audit/'+name,{method:name==='status'?'GET':'POST',cache:'no-store',
       headers:name==='verify'?{'X-Obsidian-Audit':'double-source','X-Obsidian-Revision':onlineRevision()}:{},signal:AbortSignal.timeout(16000)});
-   const d=await r.json();if(!r.ok)throw Error(d.error||'请求未完成。');return d;
+   const d=await r.json();if(!r.ok){const e=Error(d.error||'请求未完成。');e.cloud=!!d.cloud;throw e;}return d;
   };
   try{show(await call(kind))}
   catch(e){
-   if(!change){unavailable();return}
+   if(!change){unavailable(e.cloud);return}
    try{show(await call('status'))}catch{unavailable();return}
    state.textContent=e.message+' 请刷新后确认本机记录。';
   }finally{pending=false;if(queued){queued=false;void refresh('status')}}

@@ -11,6 +11,7 @@ const text={
  'connection':'未能确认 GitHub 加星结果。连接恢复后可手动重试，不会自动发送。',
  'intent-expired':'本次确认已过期，请重新手动确认。',
  'request-rejected':'本机拒绝了请求。请用启动器打开本机页面，再手动确认。',
+ 'cloud-local-only':'云端不访问服务器的 GitHub 账号；如需加星，请打开 GitHub 仓库并使用自己的账号。',
  'busy':'正在处理另一项确认，请稍后手动重试。',
 };
 const success=new Set(['starred','already-starred']);

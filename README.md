@@ -26,6 +26,10 @@ A local-first WebGL lottery simulator with slow-motion replay and a separate pro
 
 无 WebGL 时可切换兼容视图。更多操作、实验条件与迁移注意事项见[使用说明](使用说明.md)。
 
+## Altare 云端演示
+
+本仓库在 Altare 使用 `npm start`；Linux 注入 `PORT` 后仅为 `https://obsidian-ssq-lab.go.altare.global` 启用公共演示模式，监听 `0.0.0.0:PORT`，健康检查为 `/healthz`。摇球、慢放、材质、历史比较及历史诊断保留；联网天气切换、本机前瞻封存/核验和 GitHub CLI 加星仅限本地版，避免跨访客共享状态与服务器账号。自定义 PORT 的本地 npm 启动可设置 `OBSIDIAN_LOCAL_ONLY=1`；Windows 原启动器不变。
+
 ## 一键切换本地 / 联网
 
 服务每次启动都在**本地**。右上角开关可点击，也可用 Tab 聚焦后按空格或回车。同一进程的标签页共用开关；刷新不改变当前模式，服务重启后回到本地。
