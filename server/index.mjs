@@ -65,10 +65,11 @@ async function handler(req,res){
  if(!req.url.startsWith('/')||req.url.startsWith('//')||req.url.length>2048){res.writeHead(400);return res.end()}
  const pathname=req.url.split('?')[0];
  // Altare's HTTPS proxy can replace Host with its upstream address. Accept
- // only the exact original HTTPS domain; forwarded metadata is not authorization.
+ // only the exact original public domain. Altare terminates TLS at the edge and forwards HTTP internally; forwarded metadata is not authorization.
  const forwardedHost=req.headers['x-forwarded-host'];
  const isPublic=cloud&&(cloudHosts.includes(req.headers.host)||
-   (cloudHosts.includes(forwardedHost)&&req.headers['x-forwarded-proto']==='https'));
+   (cloudHosts.includes(forwardedHost)&&/^[a-zA-Z0-9.-]+:\d+$/.test(req.headers.host||'')&&
+    ['http','https'].includes(req.headers['x-forwarded-proto'])));
  if(cloud?!isPublic&&!(pathname==='/healthz'&&localHosts.includes(req.headers.host)):!localHosts.includes(req.headers.host)){
   // Narrow, bounded diagnostic for the hosting proxy, never log request bodies/cookies/IP addresses.
   if(cloud&&pathname==='/healthz'&&!reportedHost){
