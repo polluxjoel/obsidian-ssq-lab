@@ -38,6 +38,10 @@ test('Altare HTTPS host, functional draw, rejects foreign host and local-only wr
   assert.equal((await get('/api/analysis')).status,200);
   assert.equal((await get('/api/motion')).status,200);
   assert.equal((await get('/','evil.example')).status,403);
+  assert.equal((await get('/','upstream.internal:32189',{headers:{'X-Forwarded-Host':host,'X-Forwarded-Proto':'https'}})).status,200);
+  assert.equal((await get('/','upstream.internal:32189',{headers:{'X-Forwarded-Host':host,'X-Forwarded-Proto':'http'}})).status,403);
+  assert.equal((await get('/','upstream.internal:32189',{headers:{'X-Forwarded-Host':'evil.example','X-Forwarded-Proto':'https'}})).status,403);
+  assert.equal((await get('/api/github-star/intent','upstream.internal:32189',{method:'POST',headers:{'X-Forwarded-Host':host,'X-Forwarded-Proto':'https',Origin:origin,'Content-Length':0}})).status,403);
   assert.equal((await get('/','localhost:'+port)).status,403);
   assert.equal(JSON.parse((await get('/api/network')).body).cloud,true);
   for(const path of ['/api/network','/api/audit/lock','/api/audit/verify','/api/github-star/intent','/api/github-star']){

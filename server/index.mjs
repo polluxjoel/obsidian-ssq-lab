@@ -26,7 +26,7 @@ const validated=verifiedHistory(),auditApi=cloud?null:auditHandler(network);
 const routes={'/outlet-roll.mjs':['outlet-roll.mjs','text/javascript; charset=utf-8'],'/ball-surface.mjs':['ball-surface.mjs','text/javascript; charset=utf-8'],'/support.css':['support.css','text/css; charset=utf-8'],'/support-prompt.mjs':['support-prompt.mjs','text/javascript; charset=utf-8'],"/appearance.css":["appearance.css","text/css; charset=utf-8"],"/scene-gallery.mjs":["scene-gallery.mjs","text/javascript; charset=utf-8"],"/scene-titanium.mjs":["scene-titanium.mjs","text/javascript; charset=utf-8"],"/history-ui.mjs":["history-ui.mjs","text/javascript; charset=utf-8"],"/history-compare.mjs":["history-compare.mjs","text/javascript; charset=utf-8"],"/data/history-draws-2024-2026.json":["data/history-draws-2024-2026.json","application/json; charset=utf-8"],'/network.mjs':['network.mjs','text/javascript; charset=utf-8'],'/network.css':['network.css','text/css; charset=utf-8'],'/replay.mjs':['replay.mjs','text/javascript; charset=utf-8'],'/replay.css':['replay.css','text/css; charset=utf-8'],'/audit.mjs':['audit.mjs','text/javascript; charset=utf-8'],'/audit.css':['audit.css','text/css; charset=utf-8'],'/':['index.html','text/html; charset=utf-8'],'/style.css':['style.css','text/css; charset=utf-8'],'/instrument.css':['instrument.css','text/css; charset=utf-8'],'/gallery.css':['gallery.css','text/css; charset=utf-8'],'/app.mjs':['app.mjs','text/javascript; charset=utf-8'],'/render.mjs':['render.mjs','text/javascript; charset=utf-8'],'/mark.svg':['mark.svg','image/svg+xml'],'/favicon.ico':['mark.svg','image/svg+xml'],'/three.mjs':['three.mjs','text/javascript; charset=utf-8']};
 const enc=x=>gzipSync(JSON.stringify(x));
 let analysis=null,localMotion=null,outdoorMotion=null,busy=false,drawJobs=0;
-let drawTokens=6,lastRefill=Date.now();
+let drawTokens=6,lastRefill=Date.now(),reportedHost=false;
 const work=(kind,more={})=>new Promise((res,rej)=>{
  const w=new Worker(new URL('./worker.mjs',import.meta.url),{workerData:{kind,...more}});
  const timeout=setTimeout(()=>{w.terminate();rej(new Error('后台计算超时'));},30000);
@@ -64,8 +64,20 @@ async function handler(req,res){
  res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'");
  if(!req.url.startsWith('/')||req.url.startsWith('//')||req.url.length>2048){res.writeHead(400);return res.end()}
  const pathname=req.url.split('?')[0];
- const isPublic=cloud&&cloudHosts.includes(req.headers.host);
- if(cloud?!isPublic&&!(pathname==='/healthz'&&localHosts.includes(req.headers.host)):!localHosts.includes(req.headers.host)){res.writeHead(403);return res.end()}
+ // Altare's HTTPS proxy can replace Host with its upstream address. Accept
+ // only the exact original HTTPS domain; forwarded metadata is not authorization.
+ const forwardedHost=req.headers['x-forwarded-host'];
+ const isPublic=cloud&&(cloudHosts.includes(req.headers.host)||
+   (cloudHosts.includes(forwardedHost)&&req.headers['x-forwarded-proto']==='https'));
+ if(cloud?!isPublic&&!(pathname==='/healthz'&&localHosts.includes(req.headers.host)):!localHosts.includes(req.headers.host)){
+  // Narrow, bounded diagnostic for the hosting proxy, never log request bodies/cookies/IP addresses.
+  if(cloud&&pathname==='/healthz'&&!reportedHost){
+   reportedHost=true;
+   const label=v=>typeof v!=='string'?'absent':cloudHosts.includes(v)?'public-domain':/^[a-zA-Z0-9.-]+:\d+$/.test(v)?'upstream-host-port':'other';
+   console.log('Altare gateway host check: host='+label(req.headers.host)+' forwardedHost='+label(forwardedHost)+' forwardedProto='+(req.headers['x-forwarded-proto']==='https'?'https':req.headers['x-forwarded-proto']==='http'?'http':'absent-or-other'));
+  }
+  res.writeHead(403);return res.end()
+ }
  const reply=(status,payload)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(req.method==='HEAD'?undefined:JSON.stringify(payload));};
  if(cloud){
   res.setHeader('X-Robots-Tag','noindex, nofollow');
